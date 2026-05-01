@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Accessible Calculator</title>
+<style>
+  :root{
+    --bg:#0f1724; --panel:#0b1220; --btn:#e6eef8; --accent:#60a5fa;
+    --gap:10px; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{margin:0;background:linear-gradient(180deg,#061024 0%, #091429 100%);display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+  .calc{background:var(--panel);padding:18px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,.6);width:360px;max-width:100%}
+  .display{background:#071025;color:var(--btn);padding:14px;border-radius:8px;font-size:1.25rem;text-align:right;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .expr{opacity:.7;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .out{font-weight:600;font-size:1.5rem}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  button{padding:14px 10px;border-radius:10px;border:0;background:#e9eef7;color:#07203a;font-weight:600;font-size:1rem;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  button:active{transform:translateY(2px);box-shadow:none}
+  .op{background:linear-gradient(180deg,var(--accent),#2b7de8);color:white}
+  .wide{grid-column:span 2}
+  .muted{background:#d1d6df;color:#062033}
+  .clear{background:#f3e30b;color:rgb(232, 23, 23)}
+  @media (max-width:420px){.display{font-size:1rem}.out{font-size:1.2rem}button{padding:12px}}
+</style>
+</head>
+<body>
+  <div class="calc" role="application" aria-label="Calculator">
+    <div class="display" aria-live="polite">
+      <div class="expr" id="expr" aria-hidden="true"></div>
+      <div class="out" id="out">0</div>
+    </div>
+
+    <div class="grid" id="keys">
+      <button class="clear" data-action="all-clear" aria-label="All clear">AC</button>
+      <button class="muted" data-action="neg" aria-label="Negate">±</button>
+      <button class="muted" data-action="percent" aria-label="Percent">%</button>
+      <button class="op" data-value="/" aria-label="Divide">÷</button>
+
+      <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="op" data-value="*" aria-label="Multiply">×</button>
+
+      <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="op" data-value="-" aria-label="Minus">−</button>
+
+      <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="op" data-value="+" aria-label="Plus">+</button>
+
+      <button data-value="0" class="wide">0</button><button data-value=".">.</button><button class="op" data-action="equals" aria-label="Equals">=</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const exprEl = document.getElementById('expr');
+  const outEl = document.getElementById('out');
+  let expression = '';
+  let lastResult = null;
+
+  function render(){
+    exprEl.textContent = expression || '';
+    outEl.textContent = expression ? expression : '0';
+  }
+
+  function sanitizeInput(s){
+    // allow digits, decimal point, parentheses, spaces and basic operators
+    if (/^[0-9+\-*/().%\s]+$/.test(s)) return s;
+    throw new Error('Invalid characters');
+  }
+
+  function evaluateExpression(s){
+    s = s.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-');
+    s = s.replace(/%/g, '/100'); // convert percent in a simple way
+    s = s.trim();
+    sanitizeInput(s);
+    // Use Function to evaluate but in a narrow sandbox: no access to global scope.
+    // Note: For production, use a proper math parser (mathjs) to avoid risks.
+    try{
+      // prevent accidental leading zeros trickery by normalizing
+      const fn = new Function('"use strict"; return (' + s + ')');
+      const val = fn();
+      if (typeof val === 'number' && isFinite(val)) return +val.toPrecision(12);
+      throw new Error('Result not finite');
+    } catch(e){
+      throw e;
+    }
+  }
+
+  function onButtonClick(target){
+    const v = target.dataset.value;
+    const action = target.dataset.action;
+    if (action === 'all-clear'){ expression = ''; lastResult = null; render(); return; }
+    if (action === 'neg'){ // toggle sign of last number
+      expression = toggleNegate(expression); render(); return;
+    }
+    if (action === 'percent'){ expression += '%'; render(); return; }
+    if (action === 'equals'){
+      try{
+        const result = evaluateExpression(expression || '0');
+        lastResult = String(result);
+        expression = lastResult;
+        render();
+      } catch (err){
+        outEl.textContent = 'Error';
+        setTimeout(()=>{ expression = ''; render(); }, 900);
+      }
+      return;
+    }
+    // digit or operator
+    // prevent multiple consecutive operators (except minus for negatives)
+    if (v){
+      if (/^[+*/]$/.test(v) && /[+*/]$/.test(expression.slice(-1))) {
+        expression = expression.slice(0,-1) + v;
+      } else {
+        expression += v;
+      }
+      render();
+    }
+  }
+
+  function toggleNegate(expr){
+    // naive: if expression ends with a number, negate that number
+    const m = expr.match(/(.*?)(-?\d+(\.\d+)?)$/);
+    if (!m) return expr;
+    const prefix = m[1] || '';
+    const num = m[2];
+    if (num.startsWith('-')) return prefix + num.slice(1);
+    return prefix + '(-' + num + ')';
+  }
+
+  document.getElementById('keys').addEventListener('click', e=>{
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    onButtonClick(btn);
+  });
+
+  // keyboard support
+  window.addEventListener('keydown', (e)=>{
+    if (e.key === 'Enter') { e.preventDefault(); onButtonClick({dataset:{action:'equals'}}); return; }
+    if (e.key === 'Backspace'){ expression = expression.slice(0,-1); render(); return; }
+    if (e.key === 'Escape'){ expression = ''; render(); return; }
+    const allowed = '0123456789+-*/().%';
+    if (allowed.includes(e.key)) {
+      expression += e.key;
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

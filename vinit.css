@@ -1,0 +1,104 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+body {
+  background: linear-gradient(135deg, #df373798, #9b9898);
+  color: #222;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.container {
+  width: 90%;
+  max-width: 800px;
+  padding: 20px;
+}
+
+.glass-card {
+  background: rgba(213, 49, 128, 0.3);
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  margin: 20px 0;
+}
+
+header {
+  text-align: center;
+}
+
+.profile-img {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 15px;
+  border: 3px solid rgba(255, 255, 255, 0.6);
+}
+
+h1 {
+  font-size: 2em;
+  font-weight: 600;
+}
+
+.tagline {
+  font-size: 1em;
+  color: #444;
+  margin-top: 5px;
+}
+
+h2 {
+  margin-bottom: 10px;
+  font-size: 1.3em;
+  border-left: 4px solid #222;
+  padding-left: 8px;
+}
+
+p, li {
+  line-height: 1.6;
+}
+
+ul {
+  list-style: none;
+}
+
+ul li::before {
+  content: "• ";
+  color: #333;
+}
+
+a {
+  color: #222;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+footer {
+  text-align: center;
+  margin-top: 30px;
+  font-size: 0.9em;
+  color: #555;
+}
+
+/* Add cartoon camera decoration (optional) */
+body::before {
+  content: "";
+  background: url("camera.png") no-repeat top right;
+  background-size: 120px;
+  opacity: 0.1;
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  width: 150px;
+  height: 150px;
+}
